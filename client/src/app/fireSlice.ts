@@ -49,6 +49,17 @@ function resolveWebSocketUrl(): string {
     return "ws://localhost:5000";
   }
 
+  // Catch malformed values early. Pasting a full https:// URL after the wss://
+  // prefix ("wss://https://host") is an easy mistake and produces a socket that
+  // can never connect, with a browser error that names no cause.
+  if (!/^wss?:\/\/[^/]/.test(configured) || /^wss?:\/\/\w+:\/\//.test(configured)) {
+    console.error(
+      `❌ VITE_WS_URL is not a valid WebSocket URL: "${configured}". It must start ` +
+        `with ws:// or wss:// followed directly by the host — e.g. ` +
+        `"wss://my-service.onrender.com", not "wss://https://my-service.onrender.com".`
+    );
+  }
+
   // Browsers block insecure WebSockets opened from an https page as mixed content.
   if (pageIsSecure && configured.startsWith("ws://")) {
     const upgraded = `wss://${configured.slice("ws://".length)}`;

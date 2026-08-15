@@ -13,7 +13,20 @@ import {
   saveFireRecords,
   pruneOldSnapshots,
 } from "./db/connectdb.js";
-import type { FireRecord, Severity } from "./shared/types.js";
+import type { FireRecord, RawFireRecord, Severity } from "./shared/types.js";
+
+// Pulls the useful part out of an axios-style failure. The full error object dumps
+// the entire request/response including headers, which buries the actual cause —
+// the API's message body is what tells you what went wrong.
+function describeFetchError(err: unknown): string {
+  if (typeof err === "object" && err !== null && "response" in err) {
+    const response = (err as { response?: { status?: number; data?: unknown } }).response;
+    if (response) {
+      return `HTTP ${response.status} — ${String(response.data).trim().slice(0, 200)}`;
+    }
+  }
+  return err instanceof Error ? err.message : String(err);
+}
 
 // ── Severity scoring ───────────────────────────────────────────────────────────
 // Factors in both FRP (Fire Radiative Power) and detection confidence.
@@ -39,6 +52,8 @@ const initiate = async (): Promise<void> => {
   const fetchStartTime = Date.now();
   console.log("🚀 Starting data fetch cycle...");
 
+  const failedRegions: string[] = [];
+
   try {
     const regions = Object.entries(COUNTRY_BOUNDS);
     const totalRegions = regions.length;
@@ -47,7 +62,15 @@ const initiate = async (): Promise<void> => {
       const [regionName, coordinates] = regions[index];
 
       console.log(`📡 [${index + 1}/${totalRegions}] Fetching data for ${regionName}...`);
-      const regionData = await fetchRegionData(regionName, coordinates);
+      // One bad region must not abort the cycle. Previously a single rejection threw
+      // straight out of the loop, so a fault in region 1 meant zero data overall.
+      const regionData = await fetchRegionData(regionName, coordinates).catch(
+        (regionError: unknown): RawFireRecord[] => {
+          failedRegions.push(regionName);
+          console.error(`❌ Failed to fetch ${regionName}: ${describeFetchError(regionError)}`);
+          return [];
+        }
+      );
       console.log(`✅ Fetched ${regionData.length} records for ${regionName}`);
 
       if (regionData.length > 0) {
@@ -88,6 +111,11 @@ const initiate = async (): Promise<void> => {
 
     lastUpdateTime = new Date().toISOString();
     const durationMs = Date.now() - fetchStartTime;
+    if (failedRegions.length > 0) {
+      console.warn(
+        `⚠️ ${failedRegions.length}/${Object.keys(COUNTRY_BOUNDS).length} regions failed: ${failedRegions.join(", ")}`
+      );
+    }
     console.log("🎉 All regions processed successfully");
     console.log(`🕒 Last update time: ${lastUpdateTime} (took ${(durationMs / 1000).toFixed(1)}s)`);
 

@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc",
     "start": "node --enable-source-maps dist/src/main.js",
+    "start:local": "npm run build && npm start",
     "dev": "tsx watch src/main.ts",
     "typecheck": "tsc --noEmit"
   },

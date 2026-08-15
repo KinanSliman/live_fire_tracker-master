@@ -81,6 +81,12 @@ npm run dev
 
 Serves WebSocket **and** a `/health` JSON endpoint on port 5000.
 
+`npm run dev` runs the TypeScript sources directly, so it always reflects your
+latest edits. `npm start` does **not** compile — it runs whatever is already in
+`dist/`, which is the right behaviour on Render (build is a separate step) but
+means a stale `dist/` locally will silently run old code. Locally, use
+`npm run dev`, or `npm run start:local` to build and run in one step.
+
 ### 3. Frontend
 
 ```bash
@@ -111,7 +117,8 @@ Run these inside `client/` or `server/`, not at the repo root.
 |---------|--------|--------------|
 | server | `npm run dev` | Backend with watch/auto-restart (`tsx watch`, runs TS directly) |
 | server | `npm run build` | Compile TypeScript to `dist/` |
-| server | `npm start` | Run the compiled backend (`node dist/src/main.js`) — build first |
+| server | `npm start` | Run the **already compiled** backend — does NOT build first |
+| server | `npm run start:local` | Build, then run — use this locally to avoid running a stale `dist/` |
 | server | `npm run typecheck` | Type-check the backend without emitting |
 | client | `npm run dev` | Vite dev server |
 | client | `npm run build` | Production build to `dist/` |
