@@ -139,6 +139,14 @@ function startKeepAlive(): void {
 }
 
 const startServer = async (): Promise<void> => {
+  // Bind the port FIRST, before anything that can block.
+  // Render routes external traffic only once the port is listening, and
+  // connectToDB() stalls for the driver's full ~30s server-selection timeout when
+  // Atlas is unreachable (a missing IP allowlist entry is the usual cause). Doing
+  // the DB connect first left the port unbound through that window, so the
+  // platform saw a dead service and clients could never connect.
+  start_ws_server(totalData, lastUpdateTime);
+
   startKeepAlive();
 
   // Attempt DB connection — non-fatal, live feed works without it
@@ -149,7 +157,6 @@ const startServer = async (): Promise<void> => {
   }
 
   try {
-    start_ws_server(totalData, lastUpdateTime);
     await initiate();
 
     const THREE_HOURS_MS = 3 * 60 * 60 * 1000;

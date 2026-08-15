@@ -29,6 +29,40 @@ function scheduleReconnect(): void {
   }, delay);
 }
 
+// ── WebSocket URL resolution ──────────────────────────────────────────────────
+// Vite inlines VITE_* at BUILD time, not at runtime. If the variable is missing
+// when the static site is built, the deployed bundle ships the localhost fallback
+// and every connection fails on the hosted page with no obvious cause.
+function resolveWebSocketUrl(): string {
+  const configured: string | undefined = import.meta.env.VITE_WS_URL?.trim();
+  const pageIsSecure = window.location.protocol === "https:";
+
+  if (!configured) {
+    if (pageIsSecure) {
+      console.error(
+        "❌ VITE_WS_URL was not set when this bundle was built, so it is falling " +
+          "back to ws://localhost:5000 — which cannot work on a hosted page. Set " +
+          "VITE_WS_URL in the static site's environment and REDEPLOY (rebuilding " +
+          "is required; changing the variable alone does nothing)."
+      );
+    }
+    return "ws://localhost:5000";
+  }
+
+  // Browsers block insecure WebSockets opened from an https page as mixed content.
+  if (pageIsSecure && configured.startsWith("ws://")) {
+    const upgraded = `wss://${configured.slice("ws://".length)}`;
+    console.warn(
+      `⚠️ VITE_WS_URL is "${configured}" but this page is served over https — ` +
+        `browsers block insecure WebSockets as mixed content. Using "${upgraded}" ` +
+        `instead; update the environment variable to use wss:// directly.`
+    );
+    return upgraded;
+  }
+
+  return configured;
+}
+
 // ──────────────────────────────────────────────────────────────────────────────
 
 const connectWebSocketInternal = () => (dispatch: SliceDispatch): Promise<void> => {
@@ -41,7 +75,8 @@ const connectWebSocketInternal = () => (dispatch: SliceDispatch): Promise<void> 
       reconnectTimer = null;
     }
 
-    const WS_URL = import.meta.env.VITE_WS_URL || "ws://localhost:5000";
+    const WS_URL = resolveWebSocketUrl();
+    console.log(`🔌 Connecting to ${WS_URL}`);
 
     socket = new WebSocket(WS_URL);
 

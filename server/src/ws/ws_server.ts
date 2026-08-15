@@ -7,7 +7,11 @@ import {
   getFiresBySnapshotId,
 } from "../db/connectdb.js";
 
-const PORT = 5000;
+// Render (like most PaaS hosts) assigns a port via the PORT env var and routes
+// external traffic ONLY to that port. Binding to a hardcoded port makes the
+// service unreachable from outside, even though it looks healthy in the logs.
+// 5000 stays as the local-dev default so client/.env.example keeps working.
+const PORT = Number(process.env.PORT) || 5000;
 
 let wss: WebSocketServer;
 let totalData: FireRecord[] = [];

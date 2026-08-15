@@ -142,16 +142,50 @@ Running the TypeScript entrypoint under plain `node` fails with
 specifiers that NodeNext requires in source, so `./data/fetch_data.js` is looked
 up literally and no such file exists until `tsc` emits it.
 
-Set each package's environment variables in its own Render service. Point the
-frontend's `VITE_WS_URL` at the backend's `wss://` URL.
+Set each package's environment variables in its own Render service.
+
+### If the client can't connect to the server
+
+Four things must all hold. The first three are the usual culprits.
+
+**1. `VITE_WS_URL` must be set before the frontend is built.** Vite inlines `VITE_*`
+values into the bundle at *build* time — there is no runtime lookup. Add the variable
+to the static site's environment and then **redeploy**; setting it without rebuilding
+changes nothing. Verify it landed:
+
+```bash
+grep -o 'wss://[^"]*' client/dist/assets/*.js
+```
+
+If that prints `ws://localhost:5000`, the variable was missing at build time. The app
+also logs a console error on a hosted page when it detects this.
+
+**2. It must be `wss://`, not `ws://`.** Browsers block insecure WebSockets opened
+from an https page as mixed content. The client auto-upgrades `ws://` → `wss://` on
+a secure page and warns, but set it correctly rather than relying on that.
+
+**3. The backend must bind Render's assigned port.** It reads `process.env.PORT` and
+falls back to 5000 for local dev. Never hardcode a port — Render routes external
+traffic only to the port it assigns, so a hardcoded one is unreachable even though
+the logs look healthy.
+
+**4. MongoDB Atlas must allow Render's IPs.** Add Render's egress IPs (or `0.0.0.0/0`
+for a hobby project) to the Atlas Network Access allowlist. This will not stop the
+service from starting — the port binds before the DB connect and a DB failure is
+non-fatal — but without it you lose the historical timeline, and the logs will show
+a server-selection timeout.
 
 The backend self-pings `/health` every 14 minutes when `RENDER_EXTERNAL_URL` is
 present, so the free tier doesn't spin down between the 3-hour fetch cycles. Render
-injects that variable automatically; nothing to configure.
+injects that variable automatically; nothing to configure. `/health` is also the
+fastest way to check the backend independently of the frontend:
+
+```bash
+curl https://your-service.onrender.com/health
+```
 
 ---
 
 ## 📚 More
 
-- `CLAUDE.md` — architecture reference, WebSocket protocol, conventions.
 - `PLAN.md` — the phased upgrade plan (phases 1–5 complete).
