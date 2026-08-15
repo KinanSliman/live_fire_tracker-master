@@ -2,13 +2,12 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useSelector, useDispatch } from "react-redux";
-import { fetchFireData, fetchSnapshotList, switchToLive } from "../app/fireSlice";
+import { fetchFireData } from "../app/fireSlice";
 import type { AppDispatch, RootState } from "../app/store";
 import MapStyleSelector from "./MapStyleSelector";
 import { MAPTILER_STYLES, type MapStyle } from "./mapTilerStyles";
 import Info from "./Info";
 import FireDetails from "./FireDetails";
-import Timeline from "./Timeline";
 import config from "./config";
 import type { FireRecord, FilterState } from "../shared/types";
 
@@ -25,15 +24,6 @@ interface MapProps {
   ) => void;
 }
 
-function relativeTime(isoString: string): string {
-  const diffMs = Date.now() - new Date(isoString).getTime();
-  const hours = Math.floor(diffMs / 3_600_000);
-  const days = Math.floor(diffMs / 86_400_000);
-  if (hours < 1) return "< 1h ago";
-  if (days < 1) return `${hours}h ago`;
-  return `${days}d ago`;
-}
-
 export default function Map({ onMapMove }: MapProps) {
   const mapContainer = useRef<HTMLDivElement | null>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -42,21 +32,8 @@ export default function Map({ onMapMove }: MapProps) {
   const renderedData = useRef<FireRecord[]>([]);
   const dispatch = useDispatch<AppDispatch>();
 
-  const {
-    fireData,
-    status,
-    connectionStatus,
-    lastUpdated,
-    dataCount,
-    snapshots,
-    snapshotsStatus,
-    selectedSnapshot,
-    historicalData,
-  } = useSelector((state: RootState) => state.fire);
-
-  // Derived display data: historical when a snapshot is selected, live otherwise
-  const displayData = selectedSnapshot ? historicalData : fireData;
-  const isHistorical = selectedSnapshot !== null;
+  const { fireData, status, connectionStatus, lastUpdated, dataCount } =
+    useSelector((state: RootState) => state.fire);
 
   const [selectedStyle, setSelectedStyle] = useState("streets");
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -130,18 +107,6 @@ export default function Map({ onMapMove }: MapProps) {
       dispatch(fetchFireData());
     }
   }, [dispatch, fireData.length, status]);
-
-  // Fetch snapshot list whenever connection is live and list is stale
-  useEffect(() => {
-    if (connectionStatus === "connected" && snapshotsStatus === "idle") {
-      dispatch(fetchSnapshotList());
-    }
-  }, [connectionStatus, snapshotsStatus, dispatch]);
-
-  // Clear selected fire when switching data source
-  useEffect(() => {
-    setSelectedFire(null);
-  }, [selectedSnapshot]);
 
   useEffect(() => {
     if (map.current) return;
@@ -231,8 +196,7 @@ export default function Map({ onMapMove }: MapProps) {
 
   const addFirePoints = (
     data: FireRecord[],
-    filters: FilterState = activeFilters,
-    historical: boolean = false
+    filters: FilterState = activeFilters
   ) => {
     if (!map.current || !data?.length) {
       console.log("Cannot add fire points - missing map or data");
@@ -282,11 +246,7 @@ export default function Map({ onMapMove }: MapProps) {
 
       map.current.addSource("fires", { type: "geojson", data: geojson });
 
-      // Historical mode uses muted colours and reduced opacity
-      const colors = historical
-        ? { low: "#b5cc7a", medium: "#e8c46a", high: "#e07b50", fallback: "#888" }
-        : { low: "green", medium: "orange", high: "red", fallback: "gray" };
-      const opacity = historical ? 0.55 : 0.85;
+      const colors = { low: "green", medium: "orange", high: "red", fallback: "gray" };
 
       map.current.addLayer({
         id: "fires-layer",
@@ -304,7 +264,7 @@ export default function Map({ onMapMove }: MapProps) {
           ],
           "circle-stroke-color": "white",
           "circle-stroke-width": 0.6,
-          "circle-opacity": opacity,
+          "circle-opacity": 0.85,
         },
       });
 
@@ -328,21 +288,21 @@ export default function Map({ onMapMove }: MapProps) {
     m.once("idle", () => {
       console.log("New style fully loaded and idle:", newStyle);
       applyProjection(m, styleObj.type);
-      if (displayData?.length) {
+      if (fireData?.length) {
         console.log("Re-adding fire points after style change");
-        addFirePoints(displayData, activeFilters, isHistorical);
+        addFirePoints(fireData, activeFilters);
       }
     });
   };
 
-  // Re-render fire points whenever display data or filters change
+  // Re-render fire points whenever live data or filters change
   useEffect(() => {
     const m = map.current;
-    if (!mapLoaded || !m || !displayData?.length) return;
+    if (!mapLoaded || !m || !fireData?.length) return;
 
     const addPointsWhenIdle = () => {
       console.log("Map is idle, adding fire points");
-      addFirePoints(displayData, activeFilters, isHistorical);
+      addFirePoints(fireData, activeFilters);
     };
 
     if (m.isMoving() || m.isZooming()) {
@@ -356,12 +316,7 @@ export default function Map({ onMapMove }: MapProps) {
 
     addPointsWhenIdle();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [displayData, mapLoaded, activeFilters, isHistorical]);
-
-  // Find snapshot metadata for the banner label
-  const selectedSnap = selectedSnapshot
-    ? snapshots.find((s) => s._id === selectedSnapshot)
-    : null;
+  }, [fireData, mapLoaded, activeFilters]);
 
   return (
     <div style={{ width: "100%", height: "100vh", position: "relative" }}>
@@ -505,55 +460,6 @@ export default function Map({ onMapMove }: MapProps) {
         </div>
       )}
 
-      {/* ── Historical snapshot banner ────────────────────────────────────── */}
-      {isHistorical && (
-        <div
-          style={{
-            position: "absolute",
-            top: 55,
-            left: "50%",
-            transform: "translateX(-50%)",
-            background: "rgba(220,130,0,0.92)",
-            color: "white",
-            padding: "6px 16px",
-            borderRadius: 20,
-            zIndex: 1000,
-            fontSize: 13,
-            fontWeight: "bold",
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            boxShadow: "0 2px 8px rgba(0,0,0,0.35)",
-            whiteSpace: "nowrap",
-          }}
-        >
-          <span>
-            📷 Snapshot —{" "}
-            {selectedSnap ? relativeTime(selectedSnap.fetchedAt) : "loading…"}
-            {selectedSnap && (
-              <span style={{ fontWeight: "normal", marginLeft: 6, opacity: 0.85 }}>
-                ({selectedSnap.count.toLocaleString()} fires)
-              </span>
-            )}
-          </span>
-          <button
-            onClick={() => dispatch(switchToLive())}
-            style={{
-              background: "rgba(255,255,255,0.25)",
-              border: "1px solid rgba(255,255,255,0.6)",
-              color: "white",
-              cursor: "pointer",
-              borderRadius: 12,
-              padding: "2px 10px",
-              fontSize: 11,
-              fontWeight: "normal",
-            }}
-          >
-            ✕ Go Live
-          </button>
-        </div>
-      )}
-
       {/* ── Title ────────────────────────────────────────────────────────── */}
       <div className="title">
         <h2
@@ -578,7 +484,6 @@ export default function Map({ onMapMove }: MapProps) {
         onChange={handleStyleChange}
       />
       <Info onFilterChange={handleFilterChange} />
-      <Timeline />
       <FireDetails fire={selectedFire} onClose={handleCloseFireDetails} />
       <div
         className="map"

@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { useSelector } from "react-redux";
-import type { RootState } from "../app/store";
 import type { FilterState } from "../shared/types";
 
 interface InfoProps {
@@ -13,11 +11,6 @@ export default function Info({ onFilterChange }: InfoProps) {
     medium: true,
     high: true,
   });
-
-  const selectedSnapshot = useSelector(
-    (state: RootState) => state.fire.selectedSnapshot
-  );
-  const isHistorical = selectedSnapshot !== null;
 
   const handleFilterToggle = (severity: keyof FilterState) => {
     const newFilters: FilterState = {
@@ -47,13 +40,11 @@ export default function Info({ onFilterChange }: InfoProps) {
             fontSize: 11,
             fontWeight: "bold",
             letterSpacing: "0.05em",
-            background: isHistorical
-              ? "rgba(220,130,0,0.88)"
-              : "rgba(0,180,70,0.88)",
+            background: "rgba(0,180,70,0.88)",
             color: "white",
           }}
         >
-          {isHistorical ? "HISTORICAL" : "● LIVE"}
+          ● LIVE
         </span>
       </div>
 

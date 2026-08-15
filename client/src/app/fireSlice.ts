@@ -209,7 +209,11 @@ export const connectWebSocket = createAsyncThunk(
   }
 );
 
-// ── Phase 4: History thunks ────────────────────────────────────────────────────
+// ── History thunks ─────────────────────────────────────────────────────────────
+// NOTE: no component currently uses these. The Timeline UI was removed from the
+// homepage — users only care about current fires — but the server still records a
+// snapshot every fetch cycle, so this client-side plumbing is kept deliberately:
+// restoring the feature means re-adding a component, not rebuilding the data path.
 
 export const fetchSnapshotList = createAsyncThunk(
   "fire/fetchSnapshotList",
@@ -331,7 +335,8 @@ const fireSlice = createSlice({
           state.lastUpdated = message.lastUpdateTime ?? message.timestamp;
           state.status = "succeeded";
           state.error = null;
-          // New fetch cycle: signal Timeline to refresh list (keep old snapshots visible while loading)
+          // New fetch cycle: mark the snapshot list stale so it refetches if the
+          // history UI is ever reinstated (see the note on the history state below).
           if (message.type === "DATA_UPDATED") {
             state.snapshotsStatus = "idle";
           }
