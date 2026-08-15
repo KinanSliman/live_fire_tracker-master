@@ -109,9 +109,10 @@ Run these inside `client/` or `server/`, not at the repo root.
 
 | Package | Script | What it does |
 |---------|--------|--------------|
-| server | `npm run dev` | Backend with watch/auto-restart (`tsx watch`) |
-| server | `npm start` | Backend, production |
-| server | `npm run typecheck` | Type-check the backend |
+| server | `npm run dev` | Backend with watch/auto-restart (`tsx watch`, runs TS directly) |
+| server | `npm run build` | Compile TypeScript to `dist/` |
+| server | `npm start` | Run the compiled backend (`node dist/src/main.js`) — build first |
+| server | `npm run typecheck` | Type-check the backend without emitting |
 | client | `npm run dev` | Vite dev server |
 | client | `npm run build` | Production build to `dist/` |
 | client | `npm run preview` | Serve the production build |
@@ -123,10 +124,23 @@ Run these inside `client/` or `server/`, not at the repo root.
 
 ## 🚀 Deploying to Render
 
-| | Root directory | Build | Start |
+| | Root directory | Build command | Start / publish |
 |---|---|---|---|
-| **Backend** (web service) | `server` | `npm install` | `npm start` |
-| **Frontend** (static site) | `client` | `npm install && npm run build` | publish `client/dist` |
+| **Backend** (web service) | `server` | `npm ci --include=dev && npm run build` | `npm start` |
+| **Frontend** (static site) | `client` | `npm ci --include=dev && npm run build` | publish `client/dist` |
+
+`--include=dev` is required, not optional. Render sets `NODE_ENV=production`, which
+makes npm skip devDependencies — and the build tools live there (`typescript`,
+`@types/*` for the backend; `vite`, `typescript` for the frontend). Without it the
+backend build fails with implicit-`any` errors from the missing `@types` packages.
+
+The backend **must** be compiled before it starts. `dist/` is gitignored, so the
+build command has to include `npm run build` — and the start command must be
+`npm start` (which runs `node dist/src/main.js`), never `node src/main.ts`.
+Running the TypeScript entrypoint under plain `node` fails with
+`ERR_MODULE_NOT_FOUND`: Node's type stripping does not remap the `.js` import
+specifiers that NodeNext requires in source, so `./data/fetch_data.js` is looked
+up literally and no such file exists until `tsc` emits it.
 
 Set each package's environment variables in its own Render service. Point the
 frontend's `VITE_WS_URL` at the backend's `wss://` URL.

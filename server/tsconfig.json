@@ -7,7 +7,9 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "outDir": "./dist"
+    "rootDir": ".",
+    "outDir": "./dist",
+    "sourceMap": true
   },
   "include": ["config.ts", "src/**/*"],
   "exclude": ["node_modules", "dist"]

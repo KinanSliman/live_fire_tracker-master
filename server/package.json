@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "start": "tsx src/main.ts",
+    "build": "tsc",
+    "start": "node --enable-source-maps dist/src/main.js",
     "dev": "tsx watch src/main.ts",
     "typecheck": "tsc --noEmit"
   },
