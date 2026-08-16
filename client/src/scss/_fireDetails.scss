@@ -148,14 +148,31 @@
 }
 
 // Responsive design
+// Stays anchored to the bottom on phones and scrolls internally. It previously
+// jumped to `top: 10%` under 480px, which now collides with the status badge.
 @media (max-width: 768px) {
   .fireDetails {
     padding: 0 0.5rem;
+    bottom: 0;
 
     &__data {
+      max-height: 70dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 1rem;
+      min-height: 0;
+
       .body {
         grid-template-columns: 1fr 1fr;
         gap: 0.8rem;
+      }
+
+      .closeBTN {
+        // Stays reachable once the panel scrolls.
+        position: sticky;
+        float: right;
+        top: 0;
+        line-height: 1;
       }
     }
   }
@@ -163,28 +180,49 @@
 
 @media (max-width: 480px) {
   .fireDetails {
-    top: 10%;
-    bottom: auto;
     &__data {
-      padding: 1rem;
+      padding: 0.9rem;
 
       .body {
-        grid-template-columns: 1fr;
-        gap: 0.6rem;
+        // Two columns still fits a 375px screen and halves the panel height.
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+
+        &__item {
+          padding: 0.55rem 0.4rem;
+
+          p {
+            font-size: 0.75rem;
+
+            &:first-child {
+              font-size: 0.65rem;
+            }
+            &:last-child {
+              font-size: 0.8rem;
+            }
+          }
+        }
       }
 
       .head {
         flex-direction: column;
-        gap: 0.8rem;
+        gap: 0.6rem;
         text-align: center;
+        margin-top: 0.5rem;
+        margin-bottom: 1rem;
 
         &__location {
           text-align: center;
+
+          h4 {
+            font-size: 1.1rem;
+          }
         }
 
         .severity {
           width: 100%;
           max-width: 10rem;
+          align-self: center;
         }
       }
     }

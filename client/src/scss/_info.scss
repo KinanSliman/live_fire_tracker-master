@@ -4,15 +4,105 @@
   left: 0;
   width: 22%;
   min-width: 14rem;
-  height: 21rem;
-  background-color: rgba(34, 20, 16, 0.8);
+  max-width: 20rem;
+  background-color: rgba(34, 20, 16, 0.82);
+  backdrop-filter: blur(6px);
   z-index: 10;
-  padding: 1rem 1rem;
-  border-radius: 4px;
+  border-radius: 10px 10px 0 0;
+  box-shadow: 0 -2px 14px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 
   h3 {
     color: rgb(252, 252, 255);
     text-align: center;
+    font-size: 1rem;
+  }
+
+  // ── Notch: the always-visible grab handle that toggles the panel ────────────
+  &__notch {
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    border: none;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.55rem 0.5rem 0.45rem;
+    cursor: pointer;
+    // Comfortable touch target on a phone (Apple/Google both recommend ~44px).
+    min-height: 44px;
+    justify-content: center;
+
+    &:hover .info__grip,
+    &:focus-visible .info__grip {
+      background: rgba(255, 255, 255, 0.95);
+    }
+
+    &:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, 0.8);
+      outline-offset: -3px;
+    }
+  }
+
+  &__grip {
+    width: 2.75rem;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.6);
+    transition: background 0.2s ease;
+  }
+
+  &__notch-label {
+    font-family: "Gill Sans", "Gill Sans MT", Calibri, "Trebuchet MS", sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  // ── Collapsible panel ──────────────────────────────────────────────────────
+  &__panel {
+    padding: 0 1rem 1rem;
+    // Generous ceiling so content is never clipped when open; the transition
+    // animates toward it rather than to a measured height.
+    max-height: 30rem;
+    opacity: 1;
+    visibility: visible;
+    transition: max-height 0.3s ease, opacity 0.22s ease, padding 0.3s ease,
+      visibility 0s;
+  }
+
+  &--collapsed &__panel {
+    max-height: 0;
+    opacity: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    // Delayed so it only leaves the a11y tree once the collapse has finished.
+    visibility: hidden;
+    transition: max-height 0.3s ease, opacity 0.22s ease, padding 0.3s ease,
+      visibility 0s linear 0.3s;
+  }
+
+  &__mode {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  &__live {
+    padding: 2px 9px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    background: rgba(0, 180, 70, 0.88);
+    color: white;
+    font-family: "Gill Sans", "Gill Sans MT", Calibri, "Trebuchet MS", sans-serif;
   }
 
   &__markers {
@@ -24,26 +114,33 @@
     gap: 0.4rem;
 
     .item {
+      // Buttons now, for keyboard + screen-reader support; reset the chrome.
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      border: none;
+      width: 100%;
       display: flex;
       justify-content: flex-start;
       align-items: center;
       gap: 0.7rem;
       cursor: pointer;
-      transition: all 0.3s ease;
-      padding: 4px 8px;
+      transition: background-color 0.3s ease, opacity 0.3s ease;
+      padding: 6px 8px;
       border-radius: 4px;
+      text-align: left;
 
       &.active {
         background-color: rgba(255, 255, 255, 0.1);
 
         .first_point {
-          background-color: rgb(41, 226, 41); // Bright green when active
+          background-color: rgb(41, 226, 41);
         }
         .second_point {
-          background-color: rgb(255, 128, 9); // Bright orange when active
+          background-color: rgb(255, 128, 9);
         }
         .third_point {
-          background-color: rgb(255, 21, 21); // Bright red when active
+          background-color: rgb(255, 21, 21);
         }
       }
 
@@ -51,22 +148,27 @@
         opacity: 0.6;
 
         .first_point {
-          background-color: rgb(20, 113, 20); // Dark green when inactive
+          background-color: rgb(20, 113, 20);
         }
         .second_point {
-          background-color: rgb(179, 89, 6); // Dark orange when inactive
+          background-color: rgb(179, 89, 6);
         }
         .third_point {
-          background-color: rgb(179, 15, 15); // Dark red when inactive
+          background-color: rgb(179, 15, 15);
         }
 
         p {
-          color: rgba(252, 252, 255, 0.7); // Faded text when inactive
+          color: rgba(252, 252, 255, 0.7);
         }
       }
 
       &:hover {
         background-color: rgba(255, 255, 255, 0.2);
+      }
+
+      &:focus-visible {
+        outline: 2px solid rgba(255, 255, 255, 0.8);
+        outline-offset: -2px;
       }
 
       p {
@@ -75,25 +177,59 @@
         font-size: 0.8rem;
         text-transform: uppercase;
         letter-spacing: 0.5px;
+        margin: 0;
       }
 
-      .first_point {
-        width: 15px;
-        height: 15px;
-        border-radius: 50%;
-        transition: background-color 0.3s ease;
-      }
-      .second_point {
-        width: 15px;
-        height: 15px;
-        border-radius: 50%;
-        transition: background-color 0.3s ease;
-      }
+      .first_point,
+      .second_point,
       .third_point {
         width: 15px;
         height: 15px;
         border-radius: 50%;
+        flex-shrink: 0;
         transition: background-color 0.3s ease;
+      }
+    }
+  }
+}
+
+// ── Phone: full-width bottom sheet, severities laid out in a row ─────────────
+@media (max-width: 768px) {
+  .info {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    border-radius: 14px 14px 0 0;
+
+    h3 {
+      font-size: 0.9rem;
+    }
+
+    &__panel {
+      padding: 0 0.75rem 0.85rem;
+      max-height: 18rem;
+    }
+
+    &__markers {
+      margin-top: 0.6rem;
+      flex-direction: row;
+      justify-content: space-between;
+      padding: 0.25rem 0;
+      gap: 0.25rem;
+
+      .item {
+        flex: 1 1 0;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.35rem;
+        padding: 0.5rem 0.25rem;
+        text-align: center;
+
+        p {
+          font-size: 0.6rem;
+          letter-spacing: 0.3px;
+          line-height: 1.2;
+        }
       }
     }
   }

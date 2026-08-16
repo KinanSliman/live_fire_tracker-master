@@ -1,6 +1,9 @@
 .home {
   width: 100%;
   height: 100vh;
+  // Mobile browsers shrink/grow the viewport as the URL bar hides; dvh tracks the
+  // real visible height so the legend sheet isn't pushed under the browser chrome.
+  height: 100dvh;
   position: relative;
   overflow: hidden;
 

@@ -5,12 +5,22 @@ interface InfoProps {
   onFilterChange: (filters: FilterState) => void;
 }
 
+const SEVERITIES = [
+  { key: "low", label: "low severity", dot: "first_point" },
+  { key: "medium", label: "medium severity", dot: "second_point" },
+  { key: "high", label: "high severity", dot: "third_point" },
+] as const;
+
 export default function Info({ onFilterChange }: InfoProps) {
   const [activeFilters, setActiveFilters] = useState<FilterState>({
     low: true,
     medium: true,
     high: true,
   });
+
+  // Expanded by default — collapsing is opt-in, for when the panel is covering
+  // fires the user wants to see (most valuable on a phone).
+  const [expanded, setExpanded] = useState(true);
 
   const handleFilterToggle = (severity: keyof FilterState) => {
     const newFilters: FilterState = {
@@ -23,56 +33,45 @@ export default function Info({ onFilterChange }: InfoProps) {
   };
 
   return (
-    <div className="info">
-      {/* Mode badge */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          marginBottom: 8,
-        }}
+    <div className={`info ${expanded ? "info--expanded" : "info--collapsed"}`}>
+      <button
+        type="button"
+        className="info__notch"
+        onClick={() => setExpanded((open) => !open)}
+        aria-expanded={expanded}
+        aria-controls="info-panel"
+        aria-label={expanded ? "Hide map legend" : "Show map legend"}
+        title={expanded ? "Hide legend" : "Show legend"}
       >
-        <span
-          style={{
-            padding: "2px 9px",
-            borderRadius: 10,
-            fontSize: 11,
-            fontWeight: "bold",
-            letterSpacing: "0.05em",
-            background: "rgba(0,180,70,0.88)",
-            color: "white",
-          }}
-        >
-          ● LIVE
+        <span className="info__grip" />
+        <span className="info__notch-label">
+          {expanded ? "Hide legend" : "Legend & filters"}
         </span>
-      </div>
+      </button>
 
-      <h3>Map Legend & Filters</h3>
-      <div className="info__markers">
-        <div
-          className={`item ${activeFilters.low ? "active" : "inactive"}`}
-          onClick={() => handleFilterToggle("low")}
-          style={{ cursor: "pointer" }}
-        >
-          <div className="first_point"></div>
-          <p>low severity</p>
+      {/* Collapsed state is handled in CSS via max-height + visibility rather than
+          `hidden`, so the panel can animate while still leaving the a11y tree and
+          tab order when closed. */}
+      <div className="info__panel" id="info-panel">
+        <div className="info__mode">
+          <span className="info__live">● LIVE</span>
         </div>
-        <div
-          className={`item ${activeFilters.medium ? "active" : "inactive"}`}
-          onClick={() => handleFilterToggle("medium")}
-          style={{ cursor: "pointer" }}
-        >
-          <div className="second_point"></div>
-          <p>medium severity</p>
-        </div>
-        <div
-          className={`item ${activeFilters.high ? "active" : "inactive"}`}
-          onClick={() => handleFilterToggle("high")}
-          style={{ cursor: "pointer" }}
-        >
-          <div className="third_point"></div>
-          <p>high severity</p>
+
+        <h3>Map Legend &amp; Filters</h3>
+
+        <div className="info__markers">
+          {SEVERITIES.map(({ key, label, dot }) => (
+            <button
+              key={key}
+              type="button"
+              className={`item ${activeFilters[key] ? "active" : "inactive"}`}
+              onClick={() => handleFilterToggle(key)}
+              aria-pressed={activeFilters[key]}
+            >
+              <span className={dot} />
+              <p>{label}</p>
+            </button>
+          ))}
         </div>
       </div>
     </div>

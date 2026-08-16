@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./scss/style.css";
+// Vite compiles the SCSS directly (sass is a dependency), so the .scss files are
+// the single source of truth — no committed, hand-compiled style.css to go stale.
+import "./scss/style.scss";
 import App from "./App";
 import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";

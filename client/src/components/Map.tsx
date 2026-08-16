@@ -319,7 +319,7 @@ export default function Map({ onMapMove }: MapProps) {
   }, [fireData, mapLoaded, activeFilters]);
 
   return (
-    <div style={{ width: "100%", height: "100vh", position: "relative" }}>
+    <div className="mapRoot">
       {/* ── CSS for spinner animation ─────────────────────────────────────── */}
       <style>{`@keyframes _spin { to { transform: rotate(360deg); } }`}</style>
 
@@ -367,61 +367,32 @@ export default function Map({ onMapMove }: MapProps) {
       )}
 
       {/* ── Status badge ─────────────────────────────────────────────────── */}
+      {/* Positioning lives in SCSS, not inline styles — inline styles outrank
+          media queries, which would make the phone layout unreachable. */}
       {connectionStatus !== "disconnected" && (
-        <div
-          style={{
-            position: "absolute",
-            bottom: 10,
-            left: 10,
-            background:
-              connectionStatus === "connected"
-                ? "green"
+        <div className={`statusBadge statusBadge--${connectionStatus}`}>
+          <div className="statusBadge__head">
+            <span>{connectionStatus === "connected" ? "✅" : "🔄"}</span>
+            <span>
+              {connectionStatus === "connected"
+                ? "Live Data Connected"
                 : connectionStatus === "reconnecting"
-                ? "#c0392b"
-                : "orange",
-            color: "white",
-            padding: "8px 12px",
-            borderRadius: "6px",
-            zIndex: 1000,
-            fontSize: "14px",
-            fontWeight: "bold",
-            minWidth: "200px",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            {connectionStatus === "connected" ? "✅" : "🔄"}
-            {connectionStatus === "connected"
-              ? "Live Data Connected"
-              : connectionStatus === "reconnecting"
-              ? "Reconnecting…"
-              : "Connecting…"}
+                ? "Reconnecting…"
+                : "Connecting…"}
+            </span>
           </div>
           {lastUpdated && connectionStatus === "connected" && (
-            <div
-              style={{
-                fontSize: "12px",
-                fontWeight: "normal",
-                marginTop: "4px",
-                opacity: 0.9,
-                borderTop: "1px solid rgba(255,255,255,0.3)",
-                paddingTop: "4px",
-              }}
-            >
+            <div className="statusBadge__meta statusBadge__meta--divided">
               Updated: {formatLastUpdateTime(lastUpdated)}
             </div>
           )}
           {connectionStatus === "connected" && dataCount > 0 && (
-            <div
-              style={{ fontSize: "12px", fontWeight: "normal", opacity: 0.9 }}
-            >
-              Active fires: {dataCount}
+            <div className="statusBadge__meta">
+              Active fires: {dataCount.toLocaleString()}
             </div>
           )}
           {connectionStatus === "reconnecting" && lastUpdated && (
-            <div
-              style={{ fontSize: "12px", fontWeight: "normal", marginTop: 4, opacity: 0.9 }}
-            >
+            <div className="statusBadge__meta">
               Last data: {formatLastUpdateTime(lastUpdated)}
             </div>
           )}
@@ -429,55 +400,17 @@ export default function Map({ onMapMove }: MapProps) {
       )}
 
       {connectionStatus === "disconnected" && status === "failed" && (
-        <div
-          style={{
-            position: "absolute",
-            bottom: 10,
-            left: 10,
-            background: "#c0392b",
-            color: "white",
-            padding: "8px 12px",
-            borderRadius: "6px",
-            zIndex: 1000,
-            fontSize: "14px",
-            fontWeight: "bold",
-            minWidth: "200px",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            ❌ Connection failed
+        <div className="statusBadge statusBadge--failed">
+          <div className="statusBadge__head">
+            <span>❌</span>
+            <span>Connection failed</span>
           </div>
-          <div
-            style={{
-              fontSize: "12px",
-              fontWeight: "normal",
-              marginTop: "4px",
-              opacity: 0.9,
-            }}
-          >
-            Reconnecting…
-          </div>
+          <div className="statusBadge__meta">Reconnecting…</div>
         </div>
       )}
 
       {/* ── Title ────────────────────────────────────────────────────────── */}
-      <div className="title">
-        <h2
-          style={{
-            color: "white",
-            fontSize: "1rem",
-            backgroundColor: "black",
-            border: "none",
-            borderRadius: "2px",
-            padding: "5px 12px",
-            position: "absolute",
-            top: "2%",
-            right: "5%",
-          }}
-        >
-          Live Wildfire Tracker
-        </h2>
-      </div>
+      <h2 className="title">Live Wildfire Tracker</h2>
 
       <MapStyleSelector
         selectedStyle={selectedStyle}
